@@ -3,7 +3,7 @@
    funcionar offline apos o primeiro carregamento. Navegacao: rede primeiro, cache
    como reserva. Demais arquivos: cache primeiro com atualizacao em segundo plano.
    Ao publicar uma nova versao, aumente CACHE_VERSION. */
-const CACHE_VERSION = 'odontoplan-v3';
+const CACHE_VERSION = 'odontoplan-v4';
 const ARQUIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './bricolage-grotesque.woff2'];
 
 self.addEventListener('install', (e) => {
