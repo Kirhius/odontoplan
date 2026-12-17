@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OdontoPlan - Planejamento Odontológico Automatizado</title>
+<meta name="description" content="Planejamento Odontológico Automatizado">
+<meta name="theme-color" content="#7b1624">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OdontoPlan">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<style>
+/* ==========================================================================
+   OdontoPlan - estilos
+   Vinho #7b1624 | tinta #2b171b | fundo #f7f4f4 | fonte Bricolage Grotesque
+   (o documento do planejamento usa Calibri)
+   ========================================================================== */
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:200 800;font-display:swap;
+  src:url('bricolage-grotesque.woff2') format('woff2')}
+:root{
+  --fonte:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --fonte-doc:Calibri,Carlito,'Segoe UI',Arial,sans-serif;
+  --tinta:#2b171b; --mute:#7b6569; --fundo:#f7f4f4; --sup:#ffffff;
+  --marca:#7b1624; --marca-esc:#5a0f1a; --marca-clara:#f7eaec; --linha:#eadfe1; --campo:#fbf9f9;
+  --erro:#b42318; --erro-bg:#fdeceb; --aviso-bg:#fbf1e4; --aviso:#7a4a0b;
+  --sombra:0 1px 2px rgba(60,10,20,.05),0 10px 32px rgba(60,10,20,.07);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fundo);color:var(--tinta);font-family:var(--fonte);font-size:16px;line-height:1.5;
+  padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.2}
+
+/* Cabeçalho centralizado */
+.topo{padding:calc(28px + env(safe-area-inset-top)) 16px 4px;text-align:center}
+.marca{display:inline-flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.logo{width:58px;height:58px;border-radius:18px;background:var(--marca);display:grid;place-items:center;box-shadow:0 8px 22px rgba(123,22,36,.3)}
+.logo svg{width:34px;height:34px}
+.marca .nome{font-size:2rem;font-weight:750;letter-spacing:-.035em;line-height:1}
+.marca .slogan{font-size:.92rem;color:var(--mute);font-weight:450}
+
+main{max-width:760px;margin:0 auto;padding:18px 14px}
+.view>*+*{margin-top:16px}
+form .card{margin-bottom:16px}
+
+/* Cartões e campos */
+.card{background:var(--sup);border-radius:20px;padding:24px 20px;box-shadow:var(--sombra)}
+.card>h2{font-size:1.22rem;font-weight:700;letter-spacing:-.02em;margin-bottom:16px;text-align:center}
+.grid2{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}.grid2 .cheio{grid-column:1/-1}}
+.campo{text-align:left}
+.campo label{display:block;font-weight:600;margin-bottom:6px;font-size:.88rem;color:#4a3338}
+.campo input,.campo select,.campo textarea{width:100%;min-height:44px;padding:9px 13px;border:1.5px solid var(--linha);
+  border-radius:12px;background:var(--campo);font-size:.98rem}
+.campo input:focus,.campo select:focus,.campo textarea:focus,.sel-dentes:focus,.et-linha textarea:focus,.ed-linha textarea:focus{
+  outline:3px solid rgba(123,22,36,.18);border-color:var(--marca);background:#fff}
+.campo.erro input{border-color:var(--erro)}
+.dica,.mute{color:var(--mute);font-size:.88rem}
+.dica{margin:6px 0 0}
+p.mute{text-align:center}
+
+/* Botões (compactos) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border-radius:999px;
+  border:1.5px solid var(--marca);background:transparent;color:var(--marca);font-weight:600;cursor:pointer;font-size:.92rem;
+  text-decoration:none;transition:background .15s,color .15s,border-color .15s}
+.btn:hover{background:var(--marca-clara)}
+.btn:focus-visible,.chip:focus-visible,.icon-btn:focus-visible,.aba:focus-visible,.marca:focus-visible{outline:3px solid rgba(123,22,36,.3);outline-offset:2px}
+.btn.prim{background:var(--marca);color:#fff}
+.btn.prim:hover{background:var(--marca-esc);border-color:var(--marca-esc)}
+.btn.perigo{border-color:#dcc8cb;color:var(--erro)}
+.btn.perigo:hover{background:var(--erro-bg);border-color:var(--erro)}
+.btn.grande{min-height:46px;padding:0 30px;font-size:1rem}
+.btn.peq{min-height:34px;padding:0 14px;font-size:.84rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.barra{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+
+/* Tela inicial */
+.inicio{padding:34px 0 8px;text-align:center}
+.pilha{display:flex;flex-direction:column;align-items:center;gap:10px}
+.pilha .btn{width:min(280px,100%)}
+.salvo{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;border-top:1px solid var(--linha);text-align:center}
+.salvo:first-child{border-top:0;padding-top:2px}
+.busca-planos{max-width:420px;margin:0 auto 14px}
+.salvo b{display:block}
+.salvo small{color:var(--mute)}
+
+/* Seleção de tratamentos */
+.busca{margin-bottom:12px}
+.resultados{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-height:190px;overflow:auto;padding:2px}
+.chip{border:1px solid var(--linha);background:var(--campo);border-radius:999px;padding:6px 13px;cursor:pointer;font-size:.88rem}
+.chip:hover{border-color:var(--marca);background:var(--marca-clara);color:var(--marca-esc)}
+.sub{margin:20px 0 10px;font-size:.95rem;font-weight:700;text-align:center}
+.sel{display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center;border:1px solid var(--linha);
+  border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--campo);text-align:left}
+.sel-nome{font-weight:600}
+.sel-dentes{grid-column:1/2;min-height:42px;padding:8px 12px;border:1.5px solid var(--linha);border-radius:10px;width:100%;background:#fff}
+.sel .previa{grid-column:1/-1;font-size:.84rem;color:var(--mute)}
+.sel .previa.ruim{color:var(--erro);font-weight:600}
+.icon-btn{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--linha);background:#fff;cursor:pointer;font-size:.9rem;line-height:1;padding:0}
+.icon-btn:hover:not([disabled]){background:var(--marca-clara);border-color:var(--marca)}
+.icon-btn[disabled]{opacity:.35;cursor:not-allowed}
+.icon-btn.perigo:hover{background:var(--erro-bg);border-color:var(--erro)}
+
+/* Mensagens */
+.caixa-erro{background:var(--erro-bg);border-radius:14px;color:#7a1710;padding:12px 18px;text-align:left}
+.caixa-erro ul{margin:6px 0 0;padding-left:20px}
+.caixa-aviso{background:var(--aviso-bg);border-radius:14px;color:var(--aviso);padding:12px 18px;text-align:left;font-size:.92rem}
+.caixa-aviso b{display:block;margin-bottom:4px}
+.caixa-aviso ul{margin:0;padding-left:20px}
+.previa-fin{background:var(--marca-clara);color:var(--marca-esc);border-radius:12px;padding:10px 14px;margin-top:14px;font-size:.92rem;text-align:center}
+
+/* Documento do planejamento: Calibri apenas aqui */
+.doc,.doc *{font-family:var(--fonte-doc)}
+.doc .btn,.doc .icon-btn{font-family:var(--fonte)}
+.doc{font-size:12pt;line-height:1.45}
+.doc h2,.doc h3{font-size:12pt;font-weight:700}
+.doc h2{margin-bottom:14px;text-align:center;color:var(--tinta)}
+.doc h3{margin:24px 0 12px;color:var(--marca);text-align:center}
+.doc .dado{margin:0 0 4px}
+.linha{margin:0 0 10px}
+.linha.pos{font-weight:700;color:var(--marca-esc);padding:6px 14px;background:var(--marca-clara);border-radius:10px;margin-top:18px;text-align:center}
+.com-copia{display:flex;align-items:flex-start;gap:8px}
+.com-copia .txt{flex:1;min-width:0}
+.copia{flex:none;width:22px;height:22px;margin-top:1px;border:1px solid var(--linha);border-radius:6px;background:#fff;color:var(--mute);
+  cursor:pointer;display:grid;place-items:center;padding:0}
+.copia:hover{color:var(--marca);border-color:var(--marca);background:var(--marca-clara)}
+.copia.ok{color:#1b7f4b;border-color:#1b7f4b}
+.copia:focus-visible{outline:3px solid rgba(123,22,36,.3);outline-offset:2px}
+.linha.obs{font-style:italic;color:#5b4448}
+
+/* Editor do cronograma */
+.ed-linha{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px;align-items:start}
+.ed-linha textarea{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--linha);border-radius:12px;resize:none;overflow:hidden;line-height:1.4;background:var(--campo);font-size:12pt}
+.ed-btns{display:flex;gap:5px;flex-wrap:wrap;max-width:120px}
+
+/* Configurações */
+.abas{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.aba{border:0;background:#f1ebec;padding:8px 18px;border-radius:999px;cursor:pointer;font-weight:600;font-size:.9rem;color:var(--mute)}
+.aba[aria-selected="true"]{background:var(--marca);color:#fff}
+.linha-cfg{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--linha);text-align:left}
+.linha-cfg:first-child{border-top:0}
+.linha-cfg small{display:block;color:var(--mute);font-size:.82rem}
+dialog{border:0;border-radius:22px;padding:0;width:min(620px,94vw);max-height:92vh;overflow:auto;box-shadow:0 24px 70px rgba(40,5,12,.35);color:var(--tinta)}
+dialog::backdrop{background:rgba(40,10,16,.55)}
+dialog form{padding:22px;display:grid;gap:14px}
+dialog h3{text-align:center;font-size:1.2rem}
+.marcar{display:flex;align-items:center;gap:10px;min-height:40px;font-size:.95rem}
+.marcar input{width:20px;height:20px;accent-color:var(--marca)}
+
+/* Etapas clínicas dentro do editor de procedimento */
+.etapas-box{border-top:1px solid var(--linha);padding-top:16px}
+.etapas-box>h4{margin:0 0 4px;text-align:center;font-size:1.02rem}
+.etapas-box .dica{text-align:center;margin:0 0 12px}
+.et-linha{display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:8px;align-items:start}
+.et-linha textarea{width:100%;min-height:40px;padding:9px 12px;border:1.5px solid var(--linha);border-radius:12px;resize:none;overflow:hidden;
+  line-height:1.35;font-size:.92rem;background:var(--campo);text-align:left}
+.et-btns{display:flex;gap:4px}
+.et-divisor{display:flex;flex-direction:column;justify-content:center;min-height:40px;padding:6px 14px;border-radius:12px;background:var(--marca);
+  color:#fff;font-weight:700;font-size:.86rem;text-align:left}
+.et-divisor small{font-weight:400;opacity:.85;font-size:.76rem}
+.tokens{background:var(--campo);border-radius:12px;padding:10px 14px;font-size:.84rem;margin-top:12px;text-align:left}
+.tokens summary{cursor:pointer;font-weight:600}
+.tokens code{background:#fff;border:1px solid var(--linha);border-radius:5px;padding:0 5px}
+
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tinta);color:#fff;
+  padding:11px 20px;border-radius:999px;max-width:92vw;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;font-size:.92rem}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast,.btn{transition:none}}
+
+/* Impressão: somente o documento do planejamento */
+@media print{
+  body{background:#fff;padding:0}
+  .topo,.no-print,#toast{display:none!important}
+  main{padding:0;max-width:none}
+  .card{box-shadow:none;padding:0}
+  .linha.pos{background:none;border:1px solid #999}
+}
+</style>
+</head>
+
+<body>
+<header class="topo">
+  <button class="marca" type="button" id="btnMarca" aria-label="OdontoPlan - ir para o início">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 100 100"><path fill="#fff" d="M50 24C42 14 24 14 22 34c-1 12 6 18 8 32 1 12 4 24 10 24 6 0 6-20 10-20s4 20 10 20c6 0 9-12 10-24 2-14 9-20 8-32C76 14 58 14 50 24z"/></svg>
+    </span>
+    <span class="nome">OdontoPlan</span>
+    <span class="slogan">Planejamento Odontológico Automatizado</span>
+  </button>
+</header>
+
+<main>
+  <!-- ======================= TELA INICIAL ======================= -->
+  <section id="vInicio" class="view">
+    <div class="inicio">
+      <div class="pilha">
+        <button type="button" class="btn prim grande" id="btnPlanejar">Planejar</button>
+        <button type="button" class="btn grande" id="btnPlanos">Planejamentos</button>
+        <button type="button" class="btn grande" id="btnConfig">Configurações</button>
+        <button type="button" class="btn peq" id="btnInstalar" hidden>Instalar aplicativo</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= PLANEJAMENTOS SALVOS ======================= -->
+  <section id="vPlanos" class="view" hidden>
+    <div class="barra no-print"><button type="button" class="btn peq" data-ir="inicio">‹ Início</button></div>
+    <div class="card">
+      <h2>Planejamentos</h2>
+      <div class="busca-planos campo"><input id="buscaPlanos" type="search" placeholder="Buscar paciente" aria-label="Buscar paciente" autocomplete="off"></div>
+      <div id="listaPlanos"></div>
+    </div>
+  </section>
+
+  <!-- ======================= FORMULÁRIO ======================= -->
+  <section id="vForm" class="view" hidden>
+    <form id="formPlano" novalidate autocomplete="off">
+      <div class="barra no-print" style="margin-bottom:16px"><button type="button" class="btn peq" data-ir="inicio">‹ Início</button></div>
+
+      <div class="card">
+        <h2>Dados do Paciente</h2>
+        <div class="grid2">
+          <div class="campo cheio" id="cNome">
+            <label for="pNome">Nome do Paciente *</label>
+            <input id="pNome" type="text" autocomplete="off" autocapitalize="words" placeholder="Nome completo">
+          </div>
+          <div class="campo">
+            <label for="pTel">Telefone</label>
+            <input id="pTel" type="tel" inputmode="numeric" placeholder="(61) 99999-9999" maxlength="15">
+          </div>
+          <div class="campo">
+            <label for="pNasc">Data de Nascimento</label>
+            <input id="pNasc" type="date">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Dados Financeiros</h2>
+        <div class="grid2">
+          <div class="campo" id="cTotal">
+            <label for="fTotal">Valor Total *</label>
+            <input id="fTotal" class="money" type="text" inputmode="numeric" placeholder="R$ 0,00">
+          </div>
+          <div class="campo">
+            <label for="fForma">Forma de Pagamento</label>
+            <select id="fForma"></select>
+          </div>
+        </div>
+        <div class="grid2" id="blocoParcelas" style="margin-top:14px">
+          <div class="campo">
+            <label for="fEntrada">Valor da Entrada</label>
+            <input id="fEntrada" class="money" type="text" inputmode="numeric" placeholder="R$ 0,00">
+          </div>
+          <div class="campo">
+            <label for="fParcelas">Quantidade de Parcelas</label>
+            <input id="fParcelas" type="number" inputmode="numeric" min="0" max="120" step="1" placeholder="0">
+          </div>
+          <div class="campo">
+            <label for="fValorParcela">Valor de cada Parcela</label>
+            <input id="fValorParcela" class="money" type="text" inputmode="numeric" placeholder="R$ 0,00">
+            <p class="dica">Calculado automaticamente. Se digitar um valor, ele passa a valer.</p>
+          </div>
+        </div>
+        <div class="previa-fin" id="previaFin" hidden></div>
+      </div>
+
+      <div class="card">
+        <h2>Tratamento Lançado para o Paciente</h2>
+        <div class="busca campo">
+          <label for="tBusca">Buscar procedimento</label>
+          <input id="tBusca" type="search" placeholder="Ex.: implante, coroa, exodontia" autocomplete="off">
+        </div>
+        <div class="resultados" id="tResultados" role="list"></div>
+        <p class="sub">Selecionados</p>
+        <div id="tSelecionados"></div>
+        <p class="dica" style="text-align:center">Informe os dentes separados por vírgula (ex.: 14, 25). Dentes repetidos são unidos e o mesmo procedimento em vários dentes é agrupado.</p>
+      </div>
+
+      <div id="formErros" class="caixa-erro" role="alert" hidden style="margin-bottom:16px"></div>
+
+      <div class="card">
+        <div class="barra">
+          <button type="button" class="btn" data-ir="inicio">Cancelar</button>
+          <button type="submit" class="btn prim grande">Salvar</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <!-- ======================= RESULTADO ======================= -->
+  <section id="vResultado" class="view" hidden>
+    <div class="barra no-print" id="resBarra">
+      <button type="button" class="btn peq" data-ir="inicio">‹ Início</button>
+      <button type="button" class="btn peq" id="btnEditarDados">Editar dados</button>
+      <button type="button" class="btn peq" id="btnEditarCrono">Editar Cronograma</button>
+      <button type="button" class="btn peq prim" id="btnCopiar">Copiar</button>
+      <button type="button" class="btn peq" id="btnImprimir">Imprimir</button>
+    </div>
+    <article class="card doc" id="docPlano"></article>
+    <div id="resAvisos" class="caixa-aviso no-print" hidden></div>
+  </section>
+
+  <!-- ======================= CONFIGURAÇÕES ======================= -->
+  <section id="vConfig" class="view" hidden>
+    <div class="barra no-print"><button type="button" class="btn peq" data-ir="inicio">‹ Início</button></div>
+    <div class="card">
+      <h2>Configurações</h2>
+      <div class="abas" role="tablist">
+        <button class="aba" role="tab" data-aba="procs" aria-selected="true">Procedimentos</button>
+        <button class="aba" role="tab" data-aba="dados" aria-selected="false">Dados e backup</button>
+      </div>
+
+      <div id="abaProcs">
+        <div class="barra" style="margin-bottom:10px"><button type="button" class="btn prim" id="btnNovoProc">Novo procedimento</button></div>
+        <p class="dica" style="margin-bottom:8px;text-align:center">A ordem define a sequência do mais simples para o mais complexo (menor número aparece primeiro).</p>
+        <div id="cfgProcLista"></div>
+      </div>
+
+      <div id="abaDados" hidden>
+        <div class="barra">
+          <button type="button" class="btn" id="btnExportar">Exportar backup</button>
+          <label class="btn" for="inpImportar" style="cursor:pointer">Importar backup</label>
+          <input type="file" id="inpImportar" accept="application/json,.json" hidden>
+        </div>
+        <p class="dica" style="margin:10px 0 20px;text-align:center">O backup contém os planejamentos salvos e as configurações deste aparelho.</p>
+        <div class="barra">
+          <button type="button" class="btn perigo" id="btnPadrao">Restaurar procedimentos e etapas padrão</button>
+          <button type="button" class="btn perigo" id="btnApagarPlanos">Apagar todos os planejamentos</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Janela de edição de procedimento (dados + etapas clínicas) -->
+<dialog id="dlgProc">
+  <form id="formProc">
+    <h3 id="dlgProcTitulo">Procedimento</h3>
+    <div class="campo"><label for="dpNome">Nome</label><input id="dpNome" type="text"></div>
+    <div class="campo"><label for="dpPlural">Nome no plural (opcional)</label><input id="dpPlural" type="text" placeholder="Ex.: Implantes"></div>
+    <label class="marcar"><input type="checkbox" id="dpDentes"> Este procedimento informa dentes</label>
+    <div class="campo"><label for="dpRegra">Regra clínica</label><select id="dpRegra"></select>
+      <p class="dica">Sem regra, o próprio procedimento vira a etapa do cronograma.</p></div>
+    <div class="campo" id="dpArcadaBox"><label for="dpArcada">Arcada</label>
+      <select id="dpArcada"><option>Superior</option><option>Inferior</option><option>Híbrido</option></select></div>
+    <div class="campo" id="dpParteBox"><label for="dpParte">Parte do protocolo</label>
+      <select id="dpParte"><option value="cirurgica">Parte Cirúrgica</option><option value="protetica">Parte Protética</option></select></div>
+    <div class="campo"><label for="dpOrdem">Ordem (complexidade)</label><input id="dpOrdem" type="number" min="1" max="999" step="1"></div>
+
+    <div class="etapas-box">
+      <h4>Etapas clínicas</h4>
+      <p class="dica" id="dpCompart" hidden></p>
+      <div id="dpEtapas"></div>
+      <div class="barra" style="margin-top:6px">
+        <button type="button" class="btn peq" id="dpAddEtapa">+ Adicionar etapa</button>
+        <button type="button" class="btn peq" id="dpAddDivisor">+ Etapas pós 90 dias</button>
+        <button type="button" class="btn peq" id="dpSeparar" hidden>Etapas só deste procedimento</button>
+        <button type="button" class="btn peq" id="dpPadraoEtapas" hidden>Restaurar etapas padrão</button>
+      </div>
+      <details class="tokens">
+        <summary>Códigos que você pode usar nas etapas</summary>
+        <p><code>{nome}</code> nome do procedimento. <code>{dentes}</code> vira "Dente 27" ou "Dentes 14 e 25".
+        <code>{arcada}</code> Superior ou Inferior. <code>[singular|plural]</code> escolhe pela quantidade de dentes,
+        por exemplo <code>[Coroa|Coroas] sobre [Implante|Implantes]</code>.
+        <code>{cirurgia_implante}</code> e <code>{enxerto}</code> são preenchidos pelo motor clínico.</p>
+      </details>
+    </div>
+
+    <div class="barra">
+      <button type="button" class="btn" id="dpCancelar">Cancelar</button>
+      <button type="submit" class="btn prim">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* ==========================================================================
+   OdontoPlan - lógica do aplicativo
+
+   ORGANIZAÇÃO (pensada para migrar o motor clínico para Next.js/Supabase):
+     1. CONSTANTES, PROCEDIMENTOS PADRÃO e PROTOCOLOS CLÍNICOS (dados puros)
+     2. UTILITÁRIOS (dinheiro, datas, dentes, templates)
+     3. MOTOR CLÍNICO e FINANCEIRO (funções puras, sem acesso à tela)
+     4. ARMAZENAMENTO (localStorage)
+     5. INTERFACE (telas, eventos)
+   As seções 1 a 3 não dependem do DOM e podem ser copiadas como estão.
+   ========================================================================== */
+
+/* ==========================================================================
+   1. CONSTANTES E DADOS PADRÃO
+   ========================================================================== */
+const TITULO_POS = 'PÓS 90 DIAS – OBRIGATÓRIOS';
+const TITULO_LANCADO = '→ Tratamento Lançado para o Paciente:';
+const TITULO_CRONOGRAMA = '→ Cronograma de Consultas e Procedimentos:';
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const FORMAS_PAGAMENTO = ['À vista','Cartão','Pix','Dinheiro','Entrada + Parcelas','Outro'];
+const LS_PLANOS = 'odontoplan.planos.v1';
+const LS_CONFIG = 'odontoplan.config.v1';
+
+/* Atalho para declarar um protocolo clínico.
+   - motor: nome do tratamento especial feito pelo motor (ou null = genérico)
+   - pre:   etapas antes do período de 90 dias (ou a sequência inteira)
+   - obs:   aviso exibido logo após as etapas "pre" (ex.: aguardar 90 dias)
+   - pos:   etapas "PÓS 90 DIAS – OBRIGATÓRIOS" */
+function P(nome, motor, pre, obs, pos){ return { nome: nome, motor: motor, pre: pre, obs: obs || '', pos: pos || [] }; }
+
+/* --------------------------------------------------------------------------
+   protocolosClinicos: AS REGRAS CLÍNICAS. Para criar uma regra nova, basta
+   acrescentar uma entrada aqui (ou usar Configurações > Etapas clínicas).
+   Códigos nos textos:
+     {nome}   nome do procedimento      {dentes} "Dente 27" / "Dentes 14 e 25"
+     {arcada} Superior / Inferior       [singular|plural] conforme nº de dentes
+   -------------------------------------------------------------------------- */
+const OBS_IMPLANTE = 'Obs.: Necessário aguardar o prazo de 90 dias para colocarmos [a coroa definitiva|as coroas definitivas] por motivo de carga sobre [o Implante|os Implantes].';
+const OBS_PROTOCOLO = 'Obs.: Necessário aguardar o prazo de 90 dias para realização da etapa protética definitiva por motivo de carga sobre os Implantes.';
+
+const PROTOCOLOS_PADRAO = {
+  raspagem: P('Raspagem / Profilaxia', null,
+    ['Consulta saúde (apresentação de Planejamento de tratamento) + Profilaxia + Aplicação de Flúor']),
+
+  exodontia: P('Exodontia', 'exodontia', ['{nome} – {dentes}']),
+
+  implante: P('Implante', 'implante',
+    ['Consulta pré-operatória com cirurgião para Cirurgia de [Implante|Implantes] + Prescrição de Profilaxia Antibiótica',
+     '{cirurgia_implante}'],
+    OBS_IMPLANTE,
+    ['Reabertura [do Implante|dos Implantes] – {dentes}',
+     'Moldagem para [Coroa|Coroas] sobre [Implante|Implantes] – {dentes}',
+     'Prova de [Coroa|Coroas] sobre [Implante|Implantes] – {dentes}',
+     'Entrega de [Coroa|Coroas] sobre [Implante|Implantes] – {dentes}',
+     'Entrega será realizada a depender da prova.']),
+
+  coroa_implante: P('Coroa sobre Implante', 'coroa_implante',
+    ['Moldagem para [Coroa|Coroas] sobre [Implante|Implantes] – {dentes}',
+     'Prova de [Coroa|Coroas] sobre [Implante|Implantes] – {dentes}',
+     'Entrega de [Coroa|Coroas] sobre [Implante|Implantes] – {dentes}']),
+
+  cerabone: P('Enxerto Ósseo (Cerabone)', 'cerabone', ['{nome}']),
+
+  protocolo_arcada: P('Protocolo Superior / Inferior (cirúrgico + protético)', 'protocolo',
+    ['Moldagem para Planejamento Reverso do Protocolo {arcada}',
+     'Prova do Plano de Cera da Prótese Protocolo {arcada}',
+     'Prova da Prótese Provisória',
+     'Consulta pré-operatória com cirurgião para Cirurgia do Protocolo {arcada} + Prescrição de Profilaxia Antibiótica',
+     'Cirurgia de Implantes do Protocolo {arcada}{enxerto}',
+     'Instalação da Prótese Total Pós Cirurgia de Implantes'],
+    OBS_PROTOCOLO,
+    ['Reabertura dos Implantes do Protocolo {arcada}',
+     'Moldagem para confecção da Prótese Protocolo {arcada} Definitiva',
+     'Prova do Plano de Cera da Prótese Protocolo {arcada} Definitiva',
+     'Prova da Prótese Protocolo {arcada} Definitiva',
+     'Entrega da Prótese Protocolo {arcada} Definitiva']),
+
+  protocolo_hibrido: P('Protocolo Híbrido (cirúrgico + protético)', 'protocolo',
+    ['Moldagem para Planejamento Reverso do Protocolo Híbrido',
+     'Prova do Plano de Cera do Protocolo Híbrido',
+     'Consulta pré-operatória com cirurgião para Cirurgia do Protocolo Híbrido + Prescrição de Profilaxia Antibiótica',
+     'Cirurgia de Implantes do Protocolo Híbrido{enxerto}'],
+    OBS_PROTOCOLO,
+    ['Reabertura dos Implantes do Protocolo Híbrido',
+     'Moldagem para confecção da Prótese Protocolo Híbrido Definitiva',
+     'Prova do Plano de Cera da Prótese Protocolo Híbrido Definitiva',
+     'Prova da Prótese Protocolo Híbrido Definitiva',
+     'Entrega da Prótese Protocolo Híbrido Definitiva']),
+
+  protese_pos: P('Prótese Total Pós Cirurgia de Implantes (provisória)', 'protese_pos', ['{nome}']),
+
+  manutencao: P('Manutenção de Protocolo', 'manutencao', ['Avaliação e manutenção do Protocolo']),
+
+  ppa: P('Prótese Provisória (PPA)', null,
+    ['Moldagem inicial para Prótese Provisória (PPA)',
+     'Prova do Plano de Cera para confecção da Prótese Provisória (PPA)',
+     'Prova da Prótese Provisória (PPA)',
+     'Entrega da Prótese Provisória (PPA)']),
+
+  ptimediata: P('Prótese Total Imediata', null,
+    ['Moldagem para Planejamento Reverso',
+     'Prova do Plano de Cera',
+     'Prova da Prótese Total Imediata',
+     'Consulta pré-operatória',
+     'Cirurgia',
+     'Instalação da Prótese Total Imediata']),
+
+  ceromero: P('Coroa de Cerômero', null,
+    ['Moldagem [da Coroa|das Coroas] de Cerômero – {dentes}',
+     'Prova [da Coroa|das Coroas] de Cerômero – {dentes}',
+     'Entrega [da Coroa|das Coroas] de Cerômero – {dentes}']),
+
+  coroa_emax: P('Coroa Total Emax', null,
+    ['Moldagem [da Coroa Total|das Coroas Totais] Emax – {dentes}',
+     'Prova [da Coroa Total|das Coroas Totais] Emax – {dentes}',
+     'Entrega [da Coroa Total|das Coroas Totais] Emax – {dentes}']),
+
+  onlay_emax: P('Onlay/Overlay Emax', null,
+    ['Moldagem para Onlay/Overlay em Emax – {dentes}',
+     'Prova de Onlay/Overlay em Emax – {dentes}',
+     'Entrega de Onlay/Overlay em Emax – {dentes}']),
+
+  pino: P('Pino/Núcleo', null,
+    ['Colocação [do Pino|dos Pinos] de Fibra de Vidro e moldagem para [Coroa/Bloco|Coroas/Blocos] – {dentes}']),
+
+  alinhador: P('Alinhador Ortodôntico', null,
+    ['Consulta inicial para tratamento com Alinhador Ortodôntico (12 meses)',
+     'Planejamento Digital e apresentação do Setup Virtual',
+     'Entrega dos alinhadores e instalação dos attachments',
+     'Início do tratamento com Alinhador Ortodôntico',
+     'Consultas de acompanhamento durante o tratamento',
+     'Finalização do tratamento com Alinhador Ortodôntico']),
+
+  aparelho: P('Aparelho Fixo Convencional', null,
+    ['Consulta inicial para tratamento ortodôntico com Aparelho Fixo Convencional',
+     'Instalação do Aparelho Fixo Convencional',
+     'Consultas de acompanhamento e manutenção durante o tratamento',
+     'Finalização do tratamento com Aparelho Fixo Convencional']),
+
+  placa: P('Placa Miorelaxante', null,
+    ['Consulta para avaliação e planejamento da Placa Miorelaxante',
+     'Moldagem para confecção da Placa Miorelaxante – Arcada Completa',
+     'Prova e ajustes da Placa Miorelaxante – Arcada Completa',
+     'Entrega da Placa Miorelaxante – Arcada Completa'])
+};
+
+/* Procedimentos disponíveis. Campos:
+   id, nome, plural (opcional), usaDentes, regra (chave de protocolosClinicos ou ''),
+   arcada/parte (só protocolos), ordem (menor = mais simples, aparece antes). */
+function proc(id, nome, usaDentes, regra, ordem, extra){
+  return Object.assign({ id: id, nome: nome, plural: '', usaDentes: usaDentes, regra: regra || '', arcada: '', parte: '', ordem: ordem }, extra || {});
+}
+const PROCEDIMENTOS_PADRAO = [
+  proc('raspagem', 'Raspagem/Profilaxia', false, 'raspagem', 5),
+  proc('restauracao1', 'Restauração 1 face', true, '', 10),
+  proc('clareamento', 'Clareamento', false, '', 15),
+  proc('endo', 'Tratamento Endodôntico', true, '', 20),
+  proc('reendo', 'Retratamento Endodôntico', true, '', 22),
+  proc('pino', 'Pino/Núcleo', true, 'pino', 25),
+  proc('exo_simples', 'Exodontia Simples', true, 'exodontia', 30),
+  proc('exo_raiz', 'Exodontia de Raiz Residual', true, 'exodontia', 31),
+  proc('exo_siso', 'Exodontia de Siso', true, 'exodontia', 32),
+  proc('faceta', 'Faceta em Resina', true, '', 35, { plural: 'Facetas em Resina' }),
+  proc('ceromero', 'Coroa de Cerômero', true, 'ceromero', 40, { plural: 'Coroas de Cerômero' }),
+  proc('onlay', 'Onlay/Overlay Emax', true, 'onlay_emax', 42),
+  proc('emax', 'Coroa Total Emax', true, 'coroa_emax', 43, { plural: 'Coroas Totais Emax' }),
+  proc('aparelho', 'Aparelho Fixo Convencional – Pacote (1 ano)', false, 'aparelho', 46),
+  proc('alinhador', 'Alinhador Ortodôntico (12 meses)', false, 'alinhador', 47),
+  proc('placa', 'Placa Miorelaxante', false, 'placa', 48),
+  proc('ppa', 'Prótese Provisória (PPA)', false, 'ppa', 50),
+  proc('ppr', 'Prótese Parcial Removível', false, '', 52),
+  proc('pt_sup', 'Prótese Total Superior', false, '', 55),
+  proc('pt_imediata', 'Prótese Total Imediata', false, 'ptimediata', 60),
+  proc('cerabone', 'Enxerto Ósseo com Cerabone', false, 'cerabone', 65),
+  proc('implante', 'Implante', true, 'implante', 70, { plural: 'Implantes' }),
+  proc('coroa_implante', 'Coroa sobre Implante', true, 'coroa_implante', 72, { plural: 'Coroas sobre Implantes' }),
+  proc('pt_pos_sup', 'Prótese Total Superior Pós Cirurgia de Implantes (Provisória Superior)', false, 'protese_pos', 78, { arcada: 'Superior' }),
+  proc('prot_sup_cir', 'Protocolo Superior (Parte Cirúrgica)', false, 'protocolo_arcada', 80, { arcada: 'Superior', parte: 'cirurgica' }),
+  proc('prot_sup_pro', 'Protocolo Superior (Parte Protética)', false, 'protocolo_arcada', 81, { arcada: 'Superior', parte: 'protetica' }),
+  proc('prot_inf_cir', 'Protocolo Inferior (Parte Cirúrgica)', false, 'protocolo_arcada', 82, { arcada: 'Inferior', parte: 'cirurgica' }),
+  proc('prot_inf_pro', 'Protocolo Inferior (Parte Protética)', false, 'protocolo_arcada', 83, { arcada: 'Inferior', parte: 'protetica' }),
+  proc('prot_hib_cir', 'Protocolo Híbrido (Parte Cirúrgica)', false, 'protocolo_hibrido', 84, { arcada: 'Híbrido', parte: 'cirurgica' }),
+  proc('prot_hib_pro', 'Protocolo Híbrido (Parte Protética)', false, 'protocolo_hibrido', 85, { arcada: 'Híbrido', parte: 'protetica' }),
+  proc('manutencao', 'Manutenção de Protocolo', false, 'manutencao', 90),
+  proc('limpeza_prot', 'Limpeza de Protocolo', false, '', 92)
+];
+
+/* ==========================================================================
+   2. UTILITÁRIOS
+   ========================================================================== */
+function clonar(o){ return JSON.parse(JSON.stringify(o)); }
+function norm(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+function arred2(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
+
+/* Formata em reais (independente do idioma do navegador): R$ 18.151,60 */
+function formatarBRL(v){
+  const neg = v < 0;
+  const c = Math.round(Math.abs(v) * 100);
+  const reais = String(Math.floor(c / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (neg ? '-' : '') + 'R$ ' + reais + ',' + String(c % 100).padStart(2, '0');
+}
+/* Converte texto digitado ("R$ 1.234,56") em número 1234.56 */
+function lerBRL(txt){
+  const d = String(txt || '').replace(/\D/g, '');
+  return d ? parseInt(d, 10) / 100 : 0;
+}
+/* Máscara de dinheiro: digita-se apenas números, centavos automáticos. */
+function mascararBRL(txt){
+  const d = String(txt || '').replace(/\D/g, '').slice(0, 12);
+  return d ? formatarBRL(parseInt(d, 10) / 100) : '';
+}
+/* Máscara de telefone brasileiro: (61) 99981-8293 */
+function mascararTelefone(txt){
+  const d = String(txt || '').replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 2) return d ? '(' + d : '';
+  if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+  if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+  return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+}
+/* "2026-10-05" -> "05/10/2026" (sem usar Date, evita erro de fuso horário) */
+function formatarDataISO(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+}
+/* Mês absoluto (ano*12 + mês) -> "Novembro/2026" */
+function rotuloMes(mesAbs){
+  return MESES[((mesAbs % 12) + 12) % 12] + '/' + Math.floor(mesAbs / 12);
+}
+
+/* ---------- Dentes (notação FDI) ---------- */
+const DENTE_VALIDO = /^(1[1-8]|2[1-8]|3[1-8]|4[1-8]|5[1-5]|6[1-5]|7[1-5]|8[1-5])$/;
+
+/* Interpreta "14, 22 e 24 22" -> { validos:[14,22,24], invalidos:['99'] } */
+function interpretarDentes(txt){
+  const nums = String(txt || '').match(/\d+/g) || [];
+  const validos = [], invalidos = [];
+  nums.forEach(function(n){ (DENTE_VALIDO.test(n) ? validos : invalidos).push(n); });
+  return { validos: agruparDentes(validos), invalidos: invalidos };
+}
+
+/* agruparDentes: remove repetidos e ordena. [14,22,24,22] -> [14,22,24] */
+function agruparDentes(lista){
+  const set = new Set();
+  (lista || []).forEach(function(d){ const n = parseInt(d, 10); if (!isNaN(n)) set.add(n); });
+  return Array.from(set).sort(function(a, b){ return a - b; });
+}
+
+/* [14,25] -> "Dentes 14 e 25" | [27] -> "Dente 27" | [13,17,23] -> "Dentes 13, 17 e 23" */
+function rotuloDentes(dentes){
+  const a = (dentes || []).map(String);
+  if (!a.length) return '';
+  if (a.length === 1) return 'Dente ' + a[0];
+  return 'Dentes ' + a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+}
+
+/* Nome do procedimento para exibição (usa o plural quando há mais de um dente). */
+function nomeExibicao(it){
+  return (it.dentes && it.dentes.length > 1 && it.plural) ? it.plural : it.nome;
+}
+
+/* ---------- Templates de etapas ----------
+   Substitui {nome} {dentes} {arcada} {extras} e escolhe [singular|plural]. */
+function renderTpl(tpl, v){
+  const n = (v.dentes && v.dentes.length) ? v.dentes.length : 1;
+  const extra = v.extra || {};
+  let s = String(tpl || '').replace(/\{(\w+)\}/g, function(m, k){
+    if (k === 'dentes') return rotuloDentes(v.dentes || []);
+    if (k === 'nome') return nomeExibicao({ nome: v.nome, plural: v.plural, dentes: v.dentes });
+    if (k === 'arcada') return v.arcada || '';
+    if (Object.prototype.hasOwnProperty.call(extra, k)) return extra[k];
+    return m;
+  });
+  s = s.replace(/\[([^\[\]|]*)\|([^\[\]]*)\]/g, function(m, a, b){ return n > 1 ? b : a; });
+  return s.replace(/\s+–\s*$/, '').trim();
+}
+
+/* ==========================================================================
+   3. MOTOR FINANCEIRO E CLÍNICO (funções puras)
+   ========================================================================== */
+
+/* ---------- dadosPaciente / dadosFinanceiros: leem o formulário ---------- */
+function dadosPaciente(){
+  return {
+    nome: document.getElementById('pNome').value.trim().replace(/\s+/g, ' '),
+    telefone: document.getElementById('pTel').value.trim(),
+    nascimento: document.getElementById('pNasc').value
+  };
+}
+function dadosFinanceiros(){
+  const forma = document.getElementById('fForma').value;
+  const aVista = forma === 'À vista';
+  return {
+    total: lerBRL(document.getElementById('fTotal').value),
+    forma: forma,
+    entrada: aVista ? 0 : lerBRL(document.getElementById('fEntrada').value),
+    parcelas: aVista ? 0 : Math.max(0, parseInt(document.getElementById('fParcelas').value, 10) || 0),
+    valorParcela: aVista ? 0 : lerBRL(document.getElementById('fValorParcela').value)
+  };
+}
+
+/* ---------- calcularPrevisoes ----------
+   Usa SEMPRE a data do dispositivo (parâmetro "hoje"). Regras:
+   - entrada (ou pagamento à vista) = mês atual
+   - 1ª parcela = mês seguinte, 2ª = o seguinte, e assim por diante
+   - 50%: primeiro mês em que o acumulado pago atinge ou passa de Total/2
+   - quitação total: mês da última parcela */
+function calcularPrevisoes(fin, hoje){
+  hoje = hoje || new Date();
+  const mesBase = hoje.getFullYear() * 12 + hoje.getMonth();
+  const total = fin.total;
+  const avisos = [];
+  const pagamentos = [];
+  const parcelado = fin.forma !== 'À vista' && fin.parcelas > 0;
+
+  if (!parcelado) {
+    pagamentos.push({ deslocamento: 0, valor: total });
+  } else {
+    if (fin.entrada > 0) pagamentos.push({ deslocamento: 0, valor: fin.entrada });
+    const vp = fin.valorParcela > 0 ? fin.valorParcela : arred2((total - fin.entrada) / fin.parcelas);
+    for (let i = 1; i <= fin.parcelas; i++) pagamentos.push({ deslocamento: i, valor: vp });
+    const soma = arred2(pagamentos.reduce(function(a, p){ return a + p.valor; }, 0));
+    if (Math.abs(soma - total) > 0.05) {
+      avisos.push('A soma de entrada + parcelas (' + formatarBRL(soma) + ') é diferente do valor total (' + formatarBRL(total) + '). As previsões usam os valores informados.');
+    }
+  }
+
+  const meta = total / 2;
+  let acumulado = 0, desl50 = null;
+  pagamentos.forEach(function(p){
+    acumulado += p.valor;
+    if (desl50 === null && acumulado + 0.004 >= meta) desl50 = p.deslocamento;
+  });
+  const deslTotal = pagamentos[pagamentos.length - 1].deslocamento;
+  if (desl50 === null) desl50 = deslTotal;
+
+  return { meta50: rotuloMes(mesBase + desl50), quitacao: rotuloMes(mesBase + deslTotal), avisos: avisos };
+}
+
+/* Texto da linha "Valor de entrada do Tratamento". */
+function textoPagamento(fin){
+  const parcelado = fin.forma !== 'À vista' && fin.parcelas > 0;
+  if (!parcelado) return fin.forma + ': ' + formatarBRL(fin.total);
+  const partes = [];
+  if (fin.entrada > 0) partes.push('Entrada de ' + formatarBRL(fin.entrada));
+  const vp = fin.valorParcela > 0 ? fin.valorParcela : arred2((fin.total - fin.entrada) / fin.parcelas);
+  partes.push(fin.parcelas + (fin.parcelas === 1 ? ' parcela de ' : ' parcelas de ') + formatarBRL(vp));
+  return partes.join(' + ');
+}
+
+/* ---------- processarTratamentos ----------
+   Recebe a seleção da tela [{procId, dentesTxt}] e devolve os procedimentos
+   já agrupados (mesmo procedimento em vários dentes = 1 item), com dentes
+   únicos e ordenados, e ordenados do mais simples ao mais complexo. */
+function processarTratamentos(selecao, procs){
+  const mapa = new Map();
+  const erros = [], ausentes = [];
+  selecao.forEach(function(s){
+    const p = procs.find(function(x){ return x.id === s.procId; });
+    if (!p) { ausentes.push(s.procId); return; }
+    let it = mapa.get(p.id);
+    if (!it) { it = Object.assign({}, p, { dentes: [] }); mapa.set(p.id, it); }
+    if (p.usaDentes) {
+      const r = interpretarDentes(s.dentesTxt);
+      if (r.invalidos.length) erros.push(p.nome + ': dente(s) inválido(s) ' + r.invalidos.join(', ') + '.');
+      if (!r.validos.length && !r.invalidos.length) erros.push(p.nome + ': informe os dentes.');
+      it.dentes = agruparDentes(it.dentes.concat(r.validos));
+    }
+  });
+  const itens = Array.from(mapa.values()).map(function(it, i){ return { it: it, i: i }; })
+    .sort(function(a, b){ return a.it.ordem - b.it.ordem || a.i - b.i; })
+    .map(function(x){ return x.it; });
+  return { itens: itens, erros: erros, ausentes: ausentes };
+}
+
+/* Lista final de "Tratamento Lançado" (sem bullets, sem números). */
+function listarTratamentoLancado(itens){
+  return itens.map(function(it){
+    const d = (it.usaDentes && it.dentes.length) ? ' – ' + rotuloDentes(it.dentes) : '';
+    return nomeExibicao(it) + d;
+  });
+}
+
+/* ---------- identificarConflitos ----------
+   Descobre como os procedimentos se relacionam ANTES de montar as etapas:
+   - exodontia + implante no mesmo dente  -> combinadas na cirurgia
+   - coroa sobre implante nos dentes dos implantes -> já estão na sequência do implante
+   - Cerabone -> vai junto da cirurgia (protocolo ou implante)
+   - protocolo cirúrgico + protético da mesma arcada -> sequência completa
+   Também reúne avisos para o dentista revisar. */
+function identificarConflitos(itens, cfg){
+  const motorDe = function(it){ return (cfg.protocolos[it.regra] || {}).motor || null; };
+  const por = function(m){ return itens.filter(function(it){ return motorDe(it) === m; }); };
+  const tem = function(proto, token){
+    return !!proto && JSON.stringify([proto.pre, proto.obs, proto.pos]).indexOf(token) >= 0;
+  };
+  const ctx = { avisos: [], motorDe: motorDe, implItens: por('implante'), implDentes: [], exo: [], coroasImpl: [],
+                cerabone: por('cerabone'), protocolos: {}, destinoCerabone: null, arcadaCerabone: null, omitirManutencao: false };
+
+  ctx.implDentes = agruparDentes(ctx.implItens.reduce(function(a, i){ return a.concat(i.dentes); }, []));
+  const noImplante = function(d){ return ctx.implDentes.indexOf(d) >= 0; };
+
+  ctx.exo = por('exodontia').map(function(it){
+    return { item: it, absorvidos: it.dentes.filter(noImplante), restantes: it.dentes.filter(function(d){ return !noImplante(d); }) };
+  });
+  ctx.coroasImpl = por('coroa_implante').map(function(it){
+    return { item: it, absorvidos: it.dentes.filter(noImplante), restantes: it.dentes.filter(function(d){ return !noImplante(d); }) };
+  });
+
+  /* Protocolos agrupados por arcada (nunca mistura as arcadas). */
+  const partes = por('protocolo');
+  partes.forEach(function(it){
+    const k = it.arcada || '';
+    const g = ctx.protocolos[k] || (ctx.protocolos[k] = { cir: null, pro: null, completo: false, emitido: false });
+    if (it.parte === 'protetica') g.pro = g.pro || it; else g.cir = g.cir || it;
+  });
+  Object.keys(ctx.protocolos).forEach(function(k){
+    const g = ctx.protocolos[k];
+    g.completo = !!(g.cir && g.pro);
+    if (!g.completo) {
+      const so = g.cir || g.pro;
+      ctx.avisos.push(so.nome + ': a sequência completa do protocolo só é gerada com a Parte Cirúrgica e a Parte Protética da mesma arcada. Foi lançada apenas a etapa do procedimento.');
+    }
+  });
+  ctx.omitirManutencao = partes.some(function(it){ return it.parte === 'protetica'; });
+
+  /* Destino do Cerabone: protocolo completo > implante > etapa própria. */
+  if (ctx.cerabone.length) {
+    const gp = Object.keys(ctx.protocolos).filter(function(k){
+      const g = ctx.protocolos[k]; return g.completo && tem(cfg.protocolos[g.cir.regra], '{enxerto}');
+    });
+    if (gp.length) { ctx.destinoCerabone = 'protocolo'; ctx.arcadaCerabone = gp[0]; }
+    else if (ctx.implItens.length && tem(cfg.protocolos[ctx.implItens[0].regra], '{cirurgia_implante}')) ctx.destinoCerabone = 'implante';
+    else ctx.avisos.push('Enxerto Ósseo com Cerabone foi lançado sem implante ou protocolo cirúrgico; ficou como etapa própria.');
+  }
+
+  /* Avisos informativos. */
+  ctx.exo.forEach(function(e){
+    if (e.absorvidos.length) ctx.avisos.push(e.item.nome + ' (' + rotuloDentes(e.absorvidos) + ') combinada com a cirurgia de implante, sem consulta separada.');
+    itens.forEach(function(o){
+      const m = motorDe(o);
+      if (o === e.item || !o.usaDentes || m === 'exodontia' || m === 'implante' || m === 'coroa_implante') return;
+      const comum = e.item.dentes.filter(function(d){ return o.dentes.indexOf(d) >= 0; });
+      if (comum.length) ctx.avisos.push('Revise: ' + e.item.nome + ' e ' + o.nome + ' no mesmo dente (' + rotuloDentes(comum) + ').');
+    });
+  });
+  ctx.coroasImpl.forEach(function(c){
+    if (c.absorvidos.length) ctx.avisos.push(c.item.nome + ' (' + rotuloDentes(c.absorvidos) + ') já está incluída na sequência do implante.');
+    if (c.restantes.length && ctx.implDentes.length) ctx.avisos.push(c.item.nome + ' (' + rotuloDentes(c.restantes) + ') em dente sem implante lançado neste planejamento: tratado como coroa sobre implante já existente.');
+  });
+  return ctx;
+}
+
+/* Monta o texto da cirurgia de implante combinando exodontia e Cerabone:
+   "Cirurgia de Implante + Exodontia Simples – Dente 36"
+   "Cirurgia de Implantes – Dentes 14 e 25 + Enxerto Ósseo com Cerabone" */
+function montarCirurgiaImplante(implDentes, exoAbs, cerabone){
+  let s = 'Cirurgia de ' + (implDentes.length > 1 ? 'Implantes' : 'Implante');
+  const mesmo = exoAbs.length === 1 && exoAbs[0].dentes.join(',') === implDentes.join(',');
+  if (!exoAbs.length) s += ' – ' + rotuloDentes(implDentes);
+  else if (mesmo) s += ' + ' + exoAbs[0].nome + ' – ' + rotuloDentes(implDentes);
+  else s += ' – ' + rotuloDentes(implDentes) + exoAbs.map(function(e){ return ' + ' + e.nome + ' – ' + rotuloDentes(e.dentes); }).join('');
+  if (cerabone) s += ' + ' + cerabone.nome;
+  return s;
+}
+
+/* ---------- aplicarProtocolos ----------
+   Converte cada procedimento (ou grupo de procedimentos) em um BLOCO de etapas:
+   { ordem, pre:[...], obs:'', pos:[...] }. Procedimento sem regra definida vira
+   uma única etapa com o próprio nome (não inventa sequência). */
+function aplicarProtocolos(itens, ctx, cfg){
+  const blocos = [];
+  const vazio = { pre: [], obs: '', pos: [] };
+  const protoPadrao = function(it){ return { pre: [it.usaDentes ? '{nome} – {dentes}' : '{nome}'], obs: '', pos: [] }; };
+  const protoDe = function(it){ return cfg.protocolos[it.regra] || protoPadrao(it); };
+
+  const montar = function(ordem, proto, v){
+    proto = proto || vazio;
+    blocos.push({
+      ordem: ordem,
+      pre: (proto.pre || []).map(function(t){ return renderTpl(t, v); }).filter(Boolean),
+      obs: proto.obs ? renderTpl(proto.obs, v) : '',
+      pos: (proto.pos || []).map(function(t){ return renderTpl(t, v); }).filter(Boolean)
+    });
+  };
+  const variaveis = function(it, dentes, extra){
+    return { nome: it.nome, plural: it.plural, dentes: dentes, arcada: it.arcada, extra: extra || {} };
+  };
+  let implFeito = false;
+
+  itens.forEach(function(it){
+    const motor = ctx.motorDe(it);
+    switch (motor) {
+
+      case 'exodontia': {
+        const e = ctx.exo.filter(function(x){ return x.item === it; })[0];
+        if (e && e.restantes.length) montar(it.ordem, protoDe(it), variaveis(it, e.restantes));
+        break;                                    // dentes do implante já foram combinados na cirurgia
+      }
+
+      case 'implante': {
+        if (implFeito) break;                     // vários itens "implante" geram uma única sequência
+        implFeito = true;
+        const ordem = Math.min.apply(null, ctx.implItens.map(function(x){ return x.ordem; }));
+        const exoAbs = ctx.exo.filter(function(e){ return e.absorvidos.length; })
+          .map(function(e){ return { nome: e.item.nome, dentes: e.absorvidos }; });
+        const cera = ctx.destinoCerabone === 'implante' ? ctx.cerabone[0] : null;
+        const extra = { cirurgia_implante: montarCirurgiaImplante(ctx.implDentes, exoAbs, cera) };
+        montar(ordem, protoDe(ctx.implItens[0]), variaveis(ctx.implItens[0], ctx.implDentes, extra));
+        break;
+      }
+
+      case 'coroa_implante': {
+        const c = ctx.coroasImpl.filter(function(x){ return x.item === it; })[0];
+        if (c && c.restantes.length) montar(it.ordem, protoDe(it), variaveis(it, c.restantes));
+        break;                                    // coroas dos implantes já estão na sequência do implante
+      }
+
+      case 'cerabone':
+        if (!ctx.destinoCerabone) montar(it.ordem, protoDe(it), variaveis(it, []));
+        break;
+
+      case 'protocolo': {
+        const g = ctx.protocolos[it.arcada || ''];
+        if (!g.completo) { montar(it.ordem, protoPadrao(it), variaveis(it, [])); break; }
+        if (g.emitido) break;
+        g.emitido = true;
+        const cera = (ctx.destinoCerabone === 'protocolo' && ctx.arcadaCerabone === (it.arcada || '')) ? ctx.cerabone[0] : null;
+        const extra = { enxerto: cera ? ' + ' + cera.nome : '' };
+        montar(g.cir.ordem, protoDe(g.cir), variaveis(g.cir, [], extra));
+        break;
+      }
+
+      case 'protese_pos': {
+        const g = ctx.protocolos[it.arcada || ''];
+        if (g && g.completo) break;               // já faz parte da sequência do protocolo
+        montar(it.ordem, protoPadrao(it), variaveis(it, []));
+        break;
+      }
+
+      case 'manutencao':
+        if (!ctx.omitirManutencao) montar(it.ordem, protoDe(it), variaveis(it, it.dentes));
+        break;
+
+      default:                                    // procedimento comum: usa a regra ou o próprio nome
+        montar(it.ordem, protoDe(it), variaveis(it, it.dentes));
+    }
+  });
+  return blocos;
+}
+
+/* ---------- ordenarCronograma ----------
+   Ordem clínica geral: simples -> complexo (campo "ordem" de cada procedimento).
+   Etapas de antes dos 90 dias vêm primeiro; depois o título "PÓS 90 DIAS –
+   OBRIGATÓRIOS" (uma única vez) e as etapas definitivas. Dentro de cada bloco
+   a sequência do protocolo é sempre preservada (planejamento reverso, plano de
+   cera, pré-operatório, cirurgia, prótese pós-cirúrgica, 90 dias, reabertura...). */
+function ordenarCronograma(blocos){
+  const ord = blocos.map(function(b, i){ return { b: b, i: i }; })
+    .sort(function(x, y){ return x.b.ordem - y.b.ordem || x.i - y.i; })
+    .map(function(x){ return x.b; });
+  const linhas = [];
+  ord.forEach(function(b){
+    b.pre.forEach(function(l){ linhas.push(l); });
+    if (b.obs) linhas.push(b.obs);
+  });
+  const temPos = ord.some(function(b){ return b.pos.length > 0; });
+  if (temPos) {
+    linhas.push(TITULO_POS);
+    ord.forEach(function(b){ b.pos.forEach(function(l){ linhas.push(l); }); });
+  }
+  return linhas;
+}
+
+/* ---------- gerarCronograma: orquestra o motor clínico ---------- */
+function gerarCronograma(itens, cfg){
+  const ctx = identificarConflitos(itens, cfg);
+  const blocos = aplicarProtocolos(itens, ctx, cfg);
+  return { linhas: ordenarCronograma(blocos), avisos: ctx.avisos };
+}
+
+/* ==========================================================================
+   4. ARMAZENAMENTO (localStorage)
+   ========================================================================== */
+const App = {
+  config: null,        // { procedimentos:[], protocolos:{} }
+  planos: [],          // planejamentos salvos
+  selecao: [],         // procedimentos escolhidos no formulário
+  uid: 0,
+  editandoId: null,    // id do plano em edição de dados
+  atual: null,         // plano exibido no resultado
+  voltarPara: 'inicio',// de onde veio o resultado: 'inicio' ou 'planos'
+  editLinhas: null,    // linhas em edição do cronograma
+  parcelaManual: false,
+  promptInstalar: null
+};
+
+function lsLer(chave, padrao){
+  try { const v = localStorage.getItem(chave); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; }
+}
+function lsGravar(chave, valor){
+  try { localStorage.setItem(chave, JSON.stringify(valor)); return true; }
+  catch (e) { avisar('Não foi possível gravar no aparelho (armazenamento cheio ou bloqueado).'); return false; }
+}
+function configPadrao(){ return { procedimentos: clonar(PROCEDIMENTOS_PADRAO), protocolos: clonar(PROTOCOLOS_PADRAO) }; }
+function carregarConfig(){
+  const c = lsLer(LS_CONFIG, null);
+  if (c && Array.isArray(c.procedimentos) && c.protocolos && typeof c.protocolos === 'object') return c;
+  return configPadrao();
+}
+function gravarConfig(){ lsGravar(LS_CONFIG, App.config); }
+function gravarPlanos(){ return lsGravar(LS_PLANOS, App.planos); }
+
+/* salvarPaciente: valida, calcula previsões, gera o cronograma e grava. */
+function salvarPaciente(ev){
+  if (ev) ev.preventDefault();
+  const pac = dadosPaciente();
+  const fin = dadosFinanceiros();
+  const erros = [];
+  if (!pac.nome) erros.push('Informe o nome do paciente.');
+  if (!(fin.total > 0)) erros.push('Informe o valor total do tratamento.');
+  const proc = processarTratamentos(App.selecao, App.config.procedimentos);
+  proc.erros.forEach(function(e){ erros.push(e); });
+  if (!proc.itens.length && !proc.erros.length) erros.push('Selecione ao menos um procedimento.');
+  marcarErroCampo('cNome', !pac.nome);
+  marcarErroCampo('cTotal', !(fin.total > 0));
+  if (erros.length) { mostrarErros(erros); return; }
+  mostrarErros([]);
+
+  const existente = App.editandoId ? App.planos.find(function(p){ return p.id === App.editandoId; }) : null;
+  if (existente && existente.editado &&
+      !confirm('O cronograma deste planejamento foi editado manualmente. Salvar vai gerar o cronograma automático de novo e descartar essas edições. Continuar?')) return;
+
+  const prev = calcularPrevisoes(fin, new Date());
+  const crono = gerarCronograma(proc.itens, App.config);
+  const rec = {
+    id: existente ? existente.id : 'pl_' + Date.now().toString(36),
+    criadoEm: existente ? existente.criadoEm : new Date().toISOString(),
+    atualizadoEm: new Date().toISOString(),
+    paciente: pac,
+    financeiro: fin,
+    selecao: App.selecao.map(function(s){ return { procId: s.procId, dentesTxt: s.dentesTxt }; }),
+    pagamentoTexto: textoPagamento(fin),
+    previsoes: { meta50: prev.meta50, quitacao: prev.quitacao },
+    tratamentoLancado: listarTratamentoLancado(proc.itens),
+    cronograma: crono.linhas,
+    editado: false,
+    avisos: prev.avisos.concat(crono.avisos)
+  };
+  if (existente) App.planos[App.planos.indexOf(existente)] = rec; else App.planos.unshift(rec);
+  if (!gravarPlanos()) return;
+  App.editandoId = null;
+  avisar('Planejamento salvo.');
+  App.voltarPara = 'inicio';
+  mostrarResultado(rec);
+}
+
+/* carregarPaciente: abre um planejamento salvo. */
+function carregarPaciente(id){
+  const rec = App.planos.find(function(p){ return p.id === id; });
+  if (rec) { App.voltarPara = 'planos'; mostrarResultado(rec); }
+}
+
+/* ==========================================================================
+   5. INTERFACE
+   ========================================================================== */
+const $ = function(s, r){ return (r || document).querySelector(s); };
+const $$ = function(s, r){ return Array.from((r || document).querySelectorAll(s)); };
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function procPorId(id){ return App.config.procedimentos.find(function(p){ return p.id === id; }); }
+
+/* Mensagem curta na parte de baixo da tela. */
+let _toastTimer = null;
+function avisar(msg){
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 2600);
+}
+
+/* Navegação entre as telas. */
+function mostrar(nome){
+  ['Inicio', 'Planos', 'Form', 'Resultado', 'Config'].forEach(function(n){
+    $('#v' + n).hidden = (n !== nome);
+  });
+  window.scrollTo(0, 0);
+}
+function irInicio(){ App.editLinhas = null; mostrar('Inicio'); }
+function irPlanos(){ App.editLinhas = null; renderPlanos(); mostrar('Planos'); }
+
+/* ---------- Planejamentos salvos ---------- */
+function renderPlanos(){
+  const box = $('#listaPlanos');
+  if (!box) return;
+  const q = norm(($('#buscaPlanos') || {}).value);
+  if (!App.planos.length) { box.innerHTML = '<p class="mute">Nenhum planejamento salvo ainda.</p>'; return; }
+  const lista = App.planos.slice()
+    .sort(function(a, b){ return (b.atualizadoEm || b.criadoEm).localeCompare(a.atualizadoEm || a.criadoEm); })
+    .filter(function(p){ return !q || norm(p.paciente.nome).indexOf(q) >= 0; });
+  if (!lista.length) { box.innerHTML = '<p class="mute">Nenhum paciente encontrado.</p>'; return; }
+  box.innerHTML = lista.map(function(p){
+    const dt = new Date(p.atualizadoEm || p.criadoEm);
+    const data = isNaN(dt) ? '' : String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0') + '/' + dt.getFullYear();
+    return '<div class="salvo"><div><b>' + esc(p.paciente.nome) + '</b><small>Salvo em ' + data + ' - ' + esc(formatarBRL(p.financeiro.total)) + '</small></div>' +
+      '<div class="barra"><button type="button" class="btn peq" data-abrir="' + esc(p.id) + '">Abrir</button>' +
+      '<button type="button" class="btn peq perigo" data-excluir="' + esc(p.id) + '">Excluir</button></div></div>';
+  }).join('');
+}
+
+/* ---------- Formulário ---------- */
+function limparFormulario(){
+  $('#formPlano').reset();
+  App.selecao = []; App.parcelaManual = false; App.editandoId = null;
+  $('#fForma').value = 'À vista';
+  $('#tBusca').value = '';
+  mostrarErros([]); marcarErroCampo('cNome', false); marcarErroCampo('cTotal', false);
+  aoMudarForma(); renderBusca(); renderSelecionados(); atualizarPreviaFin();
+}
+function preencherFormulario(rec){
+  limparFormulario();
+  App.editandoId = rec.id;
+  $('#pNome').value = rec.paciente.nome;
+  $('#pTel').value = rec.paciente.telefone || '';
+  $('#pNasc').value = rec.paciente.nascimento || '';
+  const f = rec.financeiro;
+  $('#fTotal').value = f.total ? formatarBRL(f.total) : '';
+  $('#fForma').value = f.forma;
+  $('#fEntrada').value = f.entrada ? formatarBRL(f.entrada) : '';
+  $('#fParcelas').value = f.parcelas || '';
+  $('#fValorParcela').value = f.valorParcela ? formatarBRL(f.valorParcela) : '';
+  App.parcelaManual = !!f.valorParcela;
+  App.selecao = rec.selecao.map(function(s){ return { uid: ++App.uid, procId: s.procId, dentesTxt: s.dentesTxt }; })
+    .filter(function(s){ return procPorId(s.procId); });
+  aoMudarForma(); renderSelecionados(); atualizarPreviaFin();
+}
+function mostrarErros(lista){
+  const box = $('#formErros');
+  if (!lista.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '<b>Revise antes de salvar:</b><ul>' + lista.map(function(e){ return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>';
+  box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function marcarErroCampo(id, ruim){ const c = document.getElementById(id); if (c) c.classList.toggle('erro', !!ruim); }
+
+function aoMudarForma(){
+  const aVista = $('#fForma').value === 'À vista';
+  $('#blocoParcelas').hidden = aVista;
+  atualizarPreviaFin();
+}
+/* Preenche o valor da parcela sozinho, a menos que o usuário tenha digitado um. */
+function autoParcela(){
+  if (App.parcelaManual) return;
+  const total = lerBRL($('#fTotal').value), ent = lerBRL($('#fEntrada').value);
+  const n = parseInt($('#fParcelas').value, 10) || 0;
+  const v = (total > 0 && n > 0) ? arred2((total - ent) / n) : 0;
+  $('#fValorParcela').value = v > 0 ? formatarBRL(v) : '';
+}
+function atualizarPreviaFin(){
+  const box = $('#previaFin'), fin = dadosFinanceiros();
+  if (!(fin.total > 0)) { box.hidden = true; return; }
+  const p = calcularPrevisoes(fin, new Date());
+  box.hidden = false;
+  box.textContent = 'Prévia: 50% quitado em ' + p.meta50 + ' e quitação total em ' + p.quitacao + '.';
+}
+
+/* Busca e seleção de procedimentos. */
+function renderBusca(){
+  const q = norm($('#tBusca').value);
+  const lista = App.config.procedimentos.slice().sort(function(a, b){ return a.ordem - b.ordem; })
+    .filter(function(p){ return !q || norm(p.nome).indexOf(q) >= 0; });
+  $('#tResultados').innerHTML = lista.length
+    ? lista.map(function(p){ return '<button type="button" role="listitem" class="chip" data-add="' + esc(p.id) + '">+ ' + esc(p.nome) + '</button>'; }).join('')
+    : '<p class="mute">Nenhum procedimento encontrado.</p>';
+}
+function renderSelecionados(){
+  const box = $('#tSelecionados');
+  if (!App.selecao.length) { box.innerHTML = '<p class="mute">Nenhum procedimento selecionado.</p>'; return; }
+  box.innerHTML = App.selecao.map(function(s){
+    const p = procPorId(s.procId); if (!p) return '';
+    return '<div class="sel" data-uid="' + s.uid + '"><div class="sel-nome">' + esc(p.nome) + '</div>' +
+      '<button type="button" class="icon-btn perigo" data-del="' + s.uid + '" aria-label="Remover ' + esc(p.nome) + '">✕</button>' +
+      (p.usaDentes
+        ? '<input class="sel-dentes" type="text" inputmode="numeric" placeholder="Dentes (ex.: 14, 25)" aria-label="Dentes de ' + esc(p.nome) + '" value="' + esc(s.dentesTxt) + '"><span class="previa"></span>'
+        : '<span class="previa">Não precisa informar dentes.</span>') +
+      '</div>';
+  }).join('');
+  $$('.sel', box).forEach(atualizarPreviaDentes);
+}
+function atualizarPreviaDentes(div){
+  const inp = $('.sel-dentes', div), pv = $('.previa', div);
+  if (!inp) return;
+  const r = interpretarDentes(inp.value);
+  pv.classList.toggle('ruim', r.invalidos.length > 0);
+  pv.textContent = r.invalidos.length ? 'Dente(s) inválido(s): ' + r.invalidos.join(', ')
+    : (r.validos.length ? rotuloDentes(r.validos) : 'Informe os dentes.');
+}
+
+/* ---------- Resultado ---------- */
+function classeLinha(l){
+  if (l.indexOf('PÓS 90 DIAS') === 0) return 'linha pos';
+  if (/^Obs\./.test(l) || /^Entrega será realizada/.test(l)) return 'linha obs';
+  return 'linha';
+}
+const ICONE_COPIAR = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const ICONE_OK = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+/* Cada etapa ganha um pequeno botão (só ícone) à esquerda para copiar o texto da etapa.
+   O título "PÓS 90 DIAS" não é etapa, então fica sem botão. */
+function htmlCronograma(linhas){
+  return linhas.map(function(l){
+    if (l.indexOf('PÓS 90 DIAS') === 0) return '<p class="' + classeLinha(l) + '">' + esc(l) + '</p>';
+    return '<div class="' + classeLinha(l) + ' com-copia"><button type="button" class="copia no-print" data-copiar title="Copiar etapa" aria-label="Copiar etapa">' +
+      ICONE_COPIAR + '</button><span class="txt">' + esc(l) + '</span></div>';
+  }).join('');
+}
+function htmlDocumento(rec){
+  const p = rec.paciente, f = rec.financeiro;
+  return '<h2>Planejamento Odontológico</h2>' +
+    '<p class="dado"><b>Nome:</b> ' + esc(p.nome) + '</p>' +
+    '<p class="dado"><b>Número de Telefone:</b> ' + esc(p.telefone || 'Não informado') + '</p>' +
+    '<p class="dado"><b>Data de Nascimento:</b> ' + esc(formatarDataISO(p.nascimento) || 'Não informada') + '</p>' +
+    '<p class="dado"><b>Valor Total do Tratamento:</b> ' + esc(formatarBRL(f.total)) + '</p>' +
+    '<p class="dado"><b>Valor de entrada do Tratamento:</b> ' + esc(rec.pagamentoTexto) + '</p>' +
+    '<p class="dado"><b>Previsão de 50% do tratamento quitado:</b> ' + esc(rec.previsoes.meta50) + '</p>' +
+    '<p class="dado"><b>Previsão de quitação total do tratamento:</b> ' + esc(rec.previsoes.quitacao) + '</p>' +
+    '<h3>' + esc(TITULO_LANCADO) + '</h3>' +
+    rec.tratamentoLancado.map(function(l){ return '<p class="linha">' + esc(l) + '</p>'; }).join('') +
+    '<h3>' + esc(TITULO_CRONOGRAMA) + '</h3>' +
+    '<div id="cronoBox">' + htmlCronograma(rec.cronograma) + '</div>';
+}
+function mostrarResultado(rec){
+  App.atual = rec; App.editLinhas = null;
+  $('#docPlano').innerHTML = htmlDocumento(rec);
+  const av = $('#resAvisos');
+  if (rec.avisos && rec.avisos.length) {
+    av.hidden = false;
+    av.innerHTML = '<b>Avisos do motor clínico (não entram na cópia nem na impressão)</b><ul>' +
+      rec.avisos.map(function(a){ return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>';
+  } else { av.hidden = true; av.innerHTML = ''; }
+  const volta = $('#resBarra [data-ir]');
+  volta.dataset.ir = App.voltarPara;
+  volta.textContent = App.voltarPara === 'planos' ? '‹ Planejamentos' : '‹ Início';
+  $('#resBarra').hidden = false;
+  mostrar('Resultado');
+}
+
+/* textoPlanejamento: versão em texto puro (copiar). Sem bullets e sem números. */
+function textoPlanejamento(rec){
+  const p = rec.paciente, f = rec.financeiro;
+  const bloco = [
+    'Planejamento Odontológico',
+    'Nome: ' + p.nome + '\nNúmero de Telefone: ' + (p.telefone || 'Não informado') + '\nData de Nascimento: ' + (formatarDataISO(p.nascimento) || 'Não informada') +
+      '\nValor Total do Tratamento: ' + formatarBRL(f.total) + '\nValor de entrada do Tratamento: ' + rec.pagamentoTexto +
+      '\nPrevisão de 50% do tratamento quitado: ' + rec.previsoes.meta50 + '\nPrevisão de quitação total do tratamento: ' + rec.previsoes.quitacao,
+    TITULO_LANCADO,
+    rec.tratamentoLancado.join('\n\n'),
+    TITULO_CRONOGRAMA,
+    rec.cronograma.join('\n\n')
+  ];
+  return bloco.join('\n\n');
+}
+/* Copia um texto para a área de transferência (com reserva para navegadores antigos). */
+function copiarTexto(txt, msg){
+  const fallback = function(){
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); avisar(msg); } catch (e) { avisar('Não foi possível copiar.'); }
+    document.body.removeChild(ta);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(function(){ avisar(msg); }, fallback);
+  } else fallback();
+}
+function copiarPlanejamento(){
+  if (App.atual) copiarTexto(textoPlanejamento(App.atual), 'Planejamento copiado.');
+}
+function imprimirPlanejamento(){ if (App.atual) window.print(); }
+
+/* ---------- editarCronograma ---------- */
+function editarCronograma(){
+  if (!App.atual) return;
+  App.editLinhas = App.atual.cronograma.slice();
+  renderEditor();
+  $('#cronoBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function renderEditor(){
+  const box = $('#cronoBox');
+  box.innerHTML = App.editLinhas.map(function(l, i){
+    return '<div class="ed-linha"><textarea rows="1" data-ed="' + i + '" aria-label="Etapa">' + esc(l) + '</textarea>' +
+      '<div class="ed-btns">' +
+      '<button type="button" class="icon-btn" data-mv="-1" data-i="' + i + '" aria-label="Mover etapa para cima"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+      '<button type="button" class="icon-btn" data-mv="1" data-i="' + i + '" aria-label="Mover etapa para baixo"' + (i === App.editLinhas.length - 1 ? ' disabled' : '') + '>▼</button>' +
+      '<button type="button" class="icon-btn perigo" data-rm="' + i + '" aria-label="Excluir etapa">✕</button></div></div>';
+  }).join('') +
+  '<div class="barra no-print" style="margin-top:14px">' +
+    '<button type="button" class="btn" id="edAdd">Adicionar etapa</button>' +
+    '<button type="button" class="btn" id="edRegerar">Gerar automático de novo</button>' +
+    '<button type="button" class="btn prim" id="edSalvar">Salvar alterações</button>' +
+    '<button type="button" class="btn" id="edCancelar">Cancelar</button></div>';
+  $$('textarea', box).forEach(autoAltura);
+}
+function autoAltura(ta){ ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
+function salvarEdicaoCronograma(){
+  const linhas = App.editLinhas.map(function(l){ return l.trim(); }).filter(Boolean);
+  App.atual.cronograma = linhas;
+  App.atual.editado = true;
+  App.atual.atualizadoEm = new Date().toISOString();
+  gravarPlanos();
+  App.editLinhas = null;
+  $('#cronoBox').innerHTML = htmlCronograma(linhas);
+  avisar('Cronograma atualizado.');
+}
+function regerarCronogramaEmEdicao(){
+  if (!confirm('Gerar o cronograma automático de novo? As linhas em edição serão substituídas.')) return;
+  const proc = processarTratamentos(App.atual.selecao, App.config.procedimentos);
+  App.editLinhas = gerarCronograma(proc.itens, App.config).linhas;
+  renderEditor();
+}
+
+/* ---------- Configurações ---------- */
+let dlg = null;   // estado da janela de edição de procedimento: { id, novo, exclusivo, baseRegra, rows }
+
+function abrirAba(nome){
+  $$('.aba').forEach(function(b){ b.setAttribute('aria-selected', String(b.dataset.aba === nome)); });
+  $('#abaProcs').hidden = nome !== 'procs';
+  $('#abaDados').hidden = nome !== 'dados';
+  if (nome === 'procs') renderProcLista();
+}
+function renderConfig(){ abrirAba('procs'); }
+
+function renderProcLista(){
+  const lista = App.config.procedimentos.slice().sort(function(a, b){ return a.ordem - b.ordem; });
+  $('#cfgProcLista').innerHTML = lista.map(function(p){
+    return '<div class="linha-cfg"><div><b>' + esc(p.nome) + '</b><small>' + (p.usaDentes ? 'informa dentes' : 'sem dentes') + ' - ordem ' + esc(p.ordem) + '</small></div>' +
+      '<div class="barra"><button type="button" class="btn peq" data-edit-proc="' + esc(p.id) + '">Editar</button>' +
+      '<button type="button" class="btn peq perigo" data-del-proc="' + esc(p.id) + '">Excluir</button></div></div>';
+  }).join('');
+}
+
+/* Opções da "Regra clínica". Protocolos exclusivos de OUTROS procedimentos (proc_...) ficam ocultos. */
+function opcoesRegra(atual){
+  return '<option value="">Nenhuma (usar o próprio procedimento)</option>' +
+    Object.keys(App.config.protocolos).filter(function(k){ return k.indexOf('proc_') !== 0 || k === atual; })
+      .map(function(k){ return '<option value="' + esc(k) + '">' + esc(App.config.protocolos[k].nome) + '</option>'; }).join('');
+}
+function ajustarCamposProc(){
+  const motor = (App.config.protocolos[$('#dpRegra').value] || {}).motor;
+  $('#dpArcadaBox').hidden = !(motor === 'protocolo' || motor === 'protese_pos');
+  $('#dpParteBox').hidden = motor !== 'protocolo';
+}
+
+/* ---- Etapas clínicas dentro do editor ----
+   O protocolo (pre + obs + pos) vira uma lista única de caixas de texto.
+   Um "divisor" marca onde começam as etapas PÓS 90 DIAS. */
+function etapaPadrao(){ return $('#dpDentes').checked ? '{nome} – {dentes}' : '{nome}'; }
+function linhasDoProtocolo(pr){
+  const rows = pr.pre.map(function(v){ return { t: 'etapa', v: v }; });
+  if (pr.obs) rows.push({ t: 'etapa', v: pr.obs });
+  if (pr.pos.length) { rows.push({ t: 'divisor' }); pr.pos.forEach(function(v){ rows.push({ t: 'etapa', v: v }); }); }
+  return rows;
+}
+function linhasParaRegra(chave){
+  const pr = chave && App.config.protocolos[chave];
+  return pr ? linhasDoProtocolo(pr) : [{ t: 'etapa', v: etapaPadrao() }];
+}
+function coletarEtapas(){
+  const pre = [], pos = [];
+  let depois = false;
+  dlg.rows.forEach(function(r){
+    if (r.t === 'divisor') { depois = true; return; }
+    const v = String(r.v || '').replace(/\s*\n\s*/g, ' ').trim();
+    if (v) (depois ? pos : pre).push(v);
+  });
+  return { pre: pre, pos: pos };
+}
+function renderEtapasDlg(){
+  const ultimo = dlg.rows.length - 1;
+  const botoes = function(i){
+    return '<div class="et-btns">' +
+      '<button type="button" class="icon-btn" data-mv="-1" data-i="' + i + '" aria-label="Mover para cima"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+      '<button type="button" class="icon-btn" data-mv="1" data-i="' + i + '" aria-label="Mover para baixo"' + (i === ultimo ? ' disabled' : '') + '>↓</button>' +
+      '<button type="button" class="icon-btn perigo" data-rm="' + i + '" aria-label="Excluir">✕</button></div>';
+  };
+  $('#dpEtapas').innerHTML = dlg.rows.map(function(r, i){
+    return r.t === 'divisor'
+      ? '<div class="et-linha"><div class="et-divisor">' + esc(TITULO_POS) + '<small>As etapas abaixo entram depois do prazo de 90 dias</small></div>' + botoes(i) + '</div>'
+      : '<div class="et-linha"><textarea rows="1" data-et="' + i + '" aria-label="Etapa clínica">' + esc(r.v) + '</textarea>' + botoes(i) + '</div>';
+  }).join('');
+  $$('#dpEtapas textarea').forEach(autoAltura);
+  atualizarAvisoEtapas();
+}
+function atualizarAvisoEtapas(){
+  const regra = $('#dpRegra').value;
+  const outros = (regra && !dlg.exclusivo)
+    ? App.config.procedimentos.filter(function(p){ return p.regra === regra && p.id !== dlg.id; }) : [];
+  const h = $('#dpCompart');
+  h.hidden = !(outros.length || dlg.exclusivo);
+  h.textContent = dlg.exclusivo ? 'Estas etapas serão exclusivas deste procedimento ao salvar.'
+    : (outros.length ? 'Estas etapas também valem para: ' + outros.map(function(p){ return p.nome; }).join('; ') + '.' : '');
+  $('#dpSeparar').hidden = !outros.length;
+  $('#dpPadraoEtapas').hidden = !(regra && PROTOCOLOS_PADRAO[regra] && !dlg.exclusivo);
+  $('#dpAddDivisor').hidden = dlg.rows.some(function(r){ return r.t === 'divisor'; });
+}
+
+function abrirEditorProc(id){
+  const p = id ? procPorId(id) : { nome: '', plural: '', usaDentes: false, regra: '', arcada: 'Superior', parte: 'cirurgica', ordem: 50 };
+  dlg = { id: id || 'p_' + Date.now().toString(36), novo: !id, exclusivo: false, baseRegra: '', rows: [] };
+  $('#dlgProcTitulo').textContent = id ? 'Editar procedimento' : 'Novo procedimento';
+  $('#dpNome').value = p.nome; $('#dpPlural').value = p.plural || ''; $('#dpDentes').checked = !!p.usaDentes;
+  $('#dpRegra').innerHTML = opcoesRegra(p.regra); $('#dpRegra').value = p.regra || '';
+  $('#dpArcada').value = p.arcada || 'Superior'; $('#dpParte').value = p.parte || 'cirurgica'; $('#dpOrdem').value = p.ordem;
+  dlg.rows = linhasParaRegra(p.regra);
+  ajustarCamposProc(); renderEtapasDlg();
+  const d = $('#dlgProc');
+  if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  d.scrollTop = 0;
+  $('#dpNome').focus();
+}
+function fecharEditorProc(){ const d = $('#dlgProc'); if (d.close) d.close(); else d.removeAttribute('open'); }
+
+function limparProtocolosOrfaos(){
+  Object.keys(App.config.protocolos).forEach(function(k){
+    if (k.indexOf('proc_') === 0 && !App.config.procedimentos.some(function(p){ return p.regra === k; })) delete App.config.protocolos[k];
+  });
+}
+function salvarProc(ev){
+  ev.preventDefault();
+  const nome = $('#dpNome').value.trim();
+  if (!nome) { avisar('Informe o nome do procedimento.'); return; }
+  const et = coletarEtapas();
+  if (!et.pre.length && !et.pos.length) { avisar('Mantenha ao menos uma etapa clínica.'); return; }
+  const igual = function(a, b){ return JSON.stringify(a) === JSON.stringify(b); };
+
+  let regra = $('#dpRegra').value;
+  if (dlg.exclusivo) {
+    /* Cópia própria do protocolo (mantém o mesmo "motor" do original). */
+    const base = App.config.protocolos[dlg.baseRegra];
+    regra = 'proc_' + dlg.id;
+    App.config.protocolos[regra] = { nome: 'Etapas de ' + nome, motor: base ? base.motor : null, pre: et.pre, obs: '', pos: et.pos };
+  } else if (regra) {
+    const pr = App.config.protocolos[regra];
+    if (!igual(et.pre, pr.pre.concat(pr.obs ? [pr.obs] : [])) || !igual(et.pos, pr.pos)) { pr.pre = et.pre; pr.obs = ''; pr.pos = et.pos; }
+  } else if (!(et.pos.length === 0 && et.pre.length === 1 && et.pre[0] === etapaPadrao())) {
+    /* Procedimento sem regra, mas com etapas personalizadas: cria um protocolo próprio. */
+    regra = 'proc_' + dlg.id;
+    App.config.protocolos[regra] = { nome: 'Etapas de ' + nome, motor: null, pre: et.pre, obs: '', pos: et.pos };
+  }
+
+  const motor = (App.config.protocolos[regra] || {}).motor;
+  const dados = {
+    nome: nome, plural: $('#dpPlural').value.trim(), usaDentes: $('#dpDentes').checked, regra: regra,
+    arcada: (motor === 'protocolo' || motor === 'protese_pos') ? $('#dpArcada').value : '',
+    parte: motor === 'protocolo' ? $('#dpParte').value : '',
+    ordem: parseInt($('#dpOrdem').value, 10) || 50
+  };
+  if (!dlg.novo) Object.assign(procPorId(dlg.id), dados);
+  else App.config.procedimentos.push(Object.assign({ id: dlg.id }, dados));
+  limparProtocolosOrfaos();
+  gravarConfig(); fecharEditorProc(); renderProcLista(); renderBusca();
+  avisar('Procedimento salvo.');
+}
+function excluirProc(id){
+  const p = procPorId(id); if (!p) return;
+  if (!confirm('Excluir "' + p.nome + '" da lista de procedimentos? Planejamentos já salvos não mudam.')) return;
+  App.config.procedimentos = App.config.procedimentos.filter(function(x){ return x.id !== id; });
+  App.selecao = App.selecao.filter(function(s){ return s.procId !== id; });
+  limparProtocolosOrfaos();
+  gravarConfig(); renderProcLista(); renderBusca(); renderSelecionados();
+}
+
+/* Backup, restauração e limpeza. */
+function exportarBackup(){
+  const blob = new Blob([JSON.stringify({ app: 'OdontoPlan', versao: 1, config: App.config, planos: App.planos }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  const d = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = 'odontoplan-backup-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+}
+function importarBackup(arquivo){
+  const r = new FileReader();
+  r.onload = function(){
+    try {
+      const o = JSON.parse(r.result);
+      if (!o || o.app !== 'OdontoPlan') throw new Error('arquivo');
+      if (!confirm('Importar este backup substitui os dados atuais deste aparelho. Continuar?')) return;
+      if (o.config && Array.isArray(o.config.procedimentos) && o.config.protocolos) App.config = o.config;
+      if (Array.isArray(o.planos)) App.planos = o.planos;
+      gravarConfig(); gravarPlanos(); renderProcLista(); renderBusca(); renderPlanos();
+      avisar('Backup importado.');
+    } catch (e) { avisar('Arquivo de backup inválido.'); }
+  };
+  r.readAsText(arquivo);
+}
+
+/* ---------- Eventos e inicialização ---------- */
+function ligarEventos(){
+  /* Navegação geral */
+  document.addEventListener('click', function(e){
+    const t = e.target.closest('button, [data-ir]'); if (!t) return;
+    if (t.dataset.ir === 'inicio') irInicio();
+    if (t.dataset.ir === 'planos') irPlanos();
+  });
+  $('#btnMarca').addEventListener('click', irInicio);
+  $('#btnPlanejar').addEventListener('click', function(){ limparFormulario(); mostrar('Form'); $('#pNome').focus(); });
+  $('#btnPlanos').addEventListener('click', irPlanos);
+  $('#buscaPlanos').addEventListener('input', renderPlanos);
+  $('#btnConfig').addEventListener('click', function(){ renderConfig(); mostrar('Config'); });
+
+  /* Planejamentos salvos */
+  $('#listaPlanos').addEventListener('click', function(e){
+    const a = e.target.closest('[data-abrir]'), x = e.target.closest('[data-excluir]');
+    if (a) carregarPaciente(a.dataset.abrir);
+    if (x) {
+      const rec = App.planos.find(function(p){ return p.id === x.dataset.excluir; });
+      if (rec && confirm('Excluir o planejamento de ' + rec.paciente.nome + '?')) {
+        App.planos = App.planos.filter(function(p){ return p !== rec; });
+        gravarPlanos(); renderPlanos();
+      }
+    }
+  });
+
+  /* Formulário: máscaras e cálculos */
+  $('#pTel').addEventListener('input', function(e){ e.target.value = mascararTelefone(e.target.value); });
+  $$('.money').forEach(function(inp){
+    inp.addEventListener('input', function(){
+      inp.value = mascararBRL(inp.value);
+      if (inp.id === 'fValorParcela') App.parcelaManual = inp.value !== '';
+      else autoParcela();
+      atualizarPreviaFin();
+    });
+  });
+  $('#fParcelas').addEventListener('input', function(){ autoParcela(); atualizarPreviaFin(); });
+  $('#fForma').innerHTML = FORMAS_PAGAMENTO.map(function(f){ return '<option>' + f + '</option>'; }).join('');
+  $('#fForma').addEventListener('change', aoMudarForma);
+  $('#formPlano').addEventListener('submit', salvarPaciente);
+
+  /* Seleção de tratamentos */
+  $('#tBusca').addEventListener('input', renderBusca);
+  $('#tResultados').addEventListener('click', function(e){
+    const b = e.target.closest('[data-add]'); if (!b) return;
+    const uid = ++App.uid;
+    App.selecao.push({ uid: uid, procId: b.dataset.add, dentesTxt: '' });
+    renderSelecionados();
+    const nova = $('.sel[data-uid="' + uid + '"] .sel-dentes');
+    if (nova) nova.focus();
+  });
+  $('#tSelecionados').addEventListener('input', function(e){
+    if (!e.target.classList.contains('sel-dentes')) return;
+    const div = e.target.closest('.sel');
+    const s = App.selecao.find(function(x){ return String(x.uid) === div.dataset.uid; });
+    if (s) s.dentesTxt = e.target.value;
+    atualizarPreviaDentes(div);
+  });
+  $('#tSelecionados').addEventListener('click', function(e){
+    const b = e.target.closest('[data-del]'); if (!b) return;
+    App.selecao = App.selecao.filter(function(x){ return String(x.uid) !== b.dataset.del; });
+    renderSelecionados();
+  });
+
+  /* Resultado */
+  $('#btnCopiar').addEventListener('click', copiarPlanejamento);
+  $('#btnImprimir').addEventListener('click', imprimirPlanejamento);
+  $('#btnEditarCrono').addEventListener('click', editarCronograma);
+  $('#btnEditarDados').addEventListener('click', function(){
+    if (!App.atual) return;
+    preencherFormulario(App.atual); mostrar('Form');
+  });
+  $('#docPlano').addEventListener('input', function(e){
+    if (e.target.dataset.ed === undefined) return;
+    App.editLinhas[parseInt(e.target.dataset.ed, 10)] = e.target.value;
+    autoAltura(e.target);
+  });
+  $('#docPlano').addEventListener('click', function(e){
+    const cp = e.target.closest('[data-copiar]');
+    if (cp) {                                   // copiar uma única etapa do cronograma
+      copiarTexto(cp.nextElementSibling.textContent, 'Etapa copiada.');
+      cp.classList.add('ok'); cp.innerHTML = ICONE_OK;
+      setTimeout(function(){ cp.classList.remove('ok'); cp.innerHTML = ICONE_COPIAR; }, 1200);
+      return;
+    }
+    if (!App.editLinhas) return;
+    const mv = e.target.closest('[data-mv]'), rm = e.target.closest('[data-rm]');
+    if (mv) {
+      const i = parseInt(mv.dataset.i, 10), j = i + parseInt(mv.dataset.mv, 10);
+      if (j >= 0 && j < App.editLinhas.length) { const t = App.editLinhas[i]; App.editLinhas[i] = App.editLinhas[j]; App.editLinhas[j] = t; renderEditor(); }
+    } else if (rm) {
+      App.editLinhas.splice(parseInt(rm.dataset.rm, 10), 1); renderEditor();
+    } else if (e.target.closest('#edAdd')) {
+      App.editLinhas.push(''); renderEditor();
+      const tas = $$('#cronoBox textarea'); tas[tas.length - 1].focus();
+    } else if (e.target.closest('#edSalvar')) salvarEdicaoCronograma();
+    else if (e.target.closest('#edCancelar')) { App.editLinhas = null; $('#cronoBox').innerHTML = htmlCronograma(App.atual.cronograma); }
+    else if (e.target.closest('#edRegerar')) regerarCronogramaEmEdicao();
+  });
+
+  /* Configurações */
+  $$('.aba').forEach(function(b){ b.addEventListener('click', function(){ abrirAba(b.dataset.aba); }); });
+  $('#btnNovoProc').addEventListener('click', function(){ abrirEditorProc(null); });
+  $('#cfgProcLista').addEventListener('click', function(e){
+    const ed = e.target.closest('[data-edit-proc]'), dl = e.target.closest('[data-del-proc]');
+    if (ed) abrirEditorProc(ed.dataset.editProc);
+    if (dl) excluirProc(dl.dataset.delProc);
+  });
+  $('#dpRegra').addEventListener('change', function(){
+    dlg.exclusivo = false; dlg.rows = linhasParaRegra($('#dpRegra').value);
+    ajustarCamposProc(); renderEtapasDlg();
+  });
+  $('#dpDentes').addEventListener('change', function(){
+    /* Se ainda só existe a etapa automática, acompanha a opção "informa dentes". */
+    const r = dlg.rows;
+    if (!$('#dpRegra').value && r.length === 1 && (r[0].v === '{nome}' || r[0].v === '{nome} – {dentes}')) { r[0].v = etapaPadrao(); renderEtapasDlg(); }
+  });
+  $('#dpEtapas').addEventListener('input', function(e){
+    if (e.target.dataset.et === undefined) return;
+    dlg.rows[parseInt(e.target.dataset.et, 10)].v = e.target.value;
+    autoAltura(e.target);
+  });
+  $('#dpEtapas').addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.dataset.et !== undefined) e.preventDefault(); });
+  $('#dpEtapas').addEventListener('click', function(e){
+    const mv = e.target.closest('[data-mv]'), rm = e.target.closest('[data-rm]');
+    if (mv) {
+      const i = parseInt(mv.dataset.i, 10), j = i + parseInt(mv.dataset.mv, 10);
+      if (j >= 0 && j < dlg.rows.length) { const t = dlg.rows[i]; dlg.rows[i] = dlg.rows[j]; dlg.rows[j] = t; renderEtapasDlg(); }
+    } else if (rm) {
+      dlg.rows.splice(parseInt(rm.dataset.rm, 10), 1); renderEtapasDlg();
+    }
+  });
+  $('#dpAddEtapa').addEventListener('click', function(){
+    dlg.rows.push({ t: 'etapa', v: '' }); renderEtapasDlg();
+    const tas = $$('#dpEtapas textarea'); if (tas.length) tas[tas.length - 1].focus();
+  });
+  $('#dpAddDivisor').addEventListener('click', function(){
+    dlg.rows.push({ t: 'divisor' }); dlg.rows.push({ t: 'etapa', v: '' }); renderEtapasDlg();
+    const tas = $$('#dpEtapas textarea'); if (tas.length) tas[tas.length - 1].focus();
+  });
+  $('#dpSeparar').addEventListener('click', function(){
+    dlg.exclusivo = true; dlg.baseRegra = $('#dpRegra').value; atualizarAvisoEtapas();
+  });
+  $('#dpPadraoEtapas').addEventListener('click', function(){
+    const k = $('#dpRegra').value;
+    if (PROTOCOLOS_PADRAO[k]) { dlg.rows = linhasDoProtocolo(PROTOCOLOS_PADRAO[k]); renderEtapasDlg(); }
+  });
+  $('#formProc').addEventListener('submit', salvarProc);
+  $('#dpCancelar').addEventListener('click', fecharEditorProc);
+  $('#btnExportar').addEventListener('click', exportarBackup);
+  $('#inpImportar').addEventListener('change', function(e){ if (e.target.files[0]) importarBackup(e.target.files[0]); e.target.value = ''; });
+  $('#btnPadrao').addEventListener('click', function(){
+    if (!confirm('Restaurar a lista de procedimentos e as etapas clínicas para o padrão? Suas alterações serão perdidas.')) return;
+    App.config = configPadrao(); gravarConfig(); renderProcLista(); renderBusca(); avisar('Padrão restaurado.');
+  });
+  $('#btnApagarPlanos').addEventListener('click', function(){
+    if (!confirm('Apagar TODOS os planejamentos salvos neste aparelho? Esta ação não pode ser desfeita.')) return;
+    App.planos = []; gravarPlanos(); renderPlanos(); avisar('Planejamentos apagados.');
+  });
+
+  /* Instalação do PWA */
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); App.promptInstalar = e; $('#btnInstalar').hidden = false;
+  });
+  $('#btnInstalar').addEventListener('click', function(){
+    if (!App.promptInstalar) return;
+    App.promptInstalar.prompt();
+    App.promptInstalar.userChoice.then(function(){ App.promptInstalar = null; $('#btnInstalar').hidden = true; });
+  });
+  window.addEventListener('appinstalled', function(){ $('#btnInstalar').hidden = true; });
+}
+
+function init(){
+  App.config = carregarConfig();
+  App.planos = lsLer(LS_PLANOS, []);
+  ligarEventos();
+  limparFormulario();
+  renderPlanos();
+  mostrar('Inicio');
+  /* PWA: registra o service worker (somente em http/https). */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('service-worker.js').catch(function(){}); });
+  }
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
